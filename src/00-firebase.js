@@ -54,7 +54,7 @@ async function bootApp(){
   // Aussendienst: nur eigene Firmen plus unzugeteilte (passt zu den Regeln). GL/Admin: alle.
   const firmsMap=new Map();const firmParts={};
   const pushFirms=()=>{firms=[...firmsMap.values()];byId=new Map(firms.map(f=>[f.id,f]));applyConfig();renderCurrent()};
-  const listen=(q,key)=>q.onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==="removed")firmsMap.delete(c.doc.id);else firmsMap.set(c.doc.id,{...c.doc.data(),id:c.doc.id})});firmParts[key]=true;pushFirms()},()=>toast("Kundenliste konnte nicht geladen werden."));
+  const listen=(q,key)=>q.onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==="removed")firmsMap.delete(c.doc.id);else firmsMap.set(c.doc.id,{...c.doc.data(),id:c.doc.id})});firmParts[key]=true;pushFirms()},e=>{console.error("Kundenliste:",e);toast("Kundenliste konnte nicht geladen werden: "+(e.code||"")+" "+(e.message||""))});
   const fc=FB.db.collection("firms");
   if(isBoss())listen(fc,"all");
   else{listen(fc.where("vertreter","==",FB.staff.team),"mine");listen(fc.where("vertreter","==",""),"free")}
