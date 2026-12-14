@@ -41,9 +41,11 @@ service cloud.firestore {
     // Kundenstamm: Geschäftsleitung/Admin sehen alles. Aussendienst sieht nur
     // seine eigenen Firmen und die unzugeteilten (vertreter == ''). Ändern nur GL/Admin.
     match /firms/{id} {
+      // Vergleich mit festen Werten, damit Firestore Abfragen prüfen kann.
+      // Neue Aussendienst-Mitarbeitende hier ergänzen: E-Mail und Team wie in der Liste.
       allow read: if approved() && (boss()
         || resource.data.vertreter == ''
-        || resource.data.vertreter == myStaff().team);
+        || (request.auth.token.email == 's.pilovic@pe-fabrikation.ch' && resource.data.vertreter == 'Sasa Pilovic'));
       allow write: if boss();
     }
 

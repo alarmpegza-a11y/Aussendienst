@@ -5,12 +5,14 @@ import re, pathlib
 root = pathlib.Path(__file__).parent
 html = (root / "index.html").read_text(encoding="utf-8")
 
+def local(p):
+    return root / p.split("?")[0]  # Versionsnummer (?v=...) gehört nicht zum Dateinamen
 def css(m):
-    return "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "\n</style>"
+    return "<style>\n" + local(m.group(1)).read_text(encoding="utf-8") + "\n</style>"
 def js(m):
     if m.group(1).startswith("http"):
         return m.group(0)  # externe CDN-Skripte (Firebase) bleiben als Verweis
-    code = (root / m.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script")
+    code = local(m.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script")
     return "<script>\n" + code + "\n</script>"
 
 html = re.sub(r'<link rel="stylesheet" href="((?:vendor|src)/[^"]+)">', css, html)
