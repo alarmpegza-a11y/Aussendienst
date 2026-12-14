@@ -38,9 +38,12 @@ service cloud.firestore {
       allow update, delete: if boss();
     }
 
-    // Kundenstamm: lesen für alle Freigegebenen, ändern nur Geschäftsleitung/Admin
+    // Kundenstamm: Geschäftsleitung/Admin sehen alles. Aussendienst sieht nur
+    // seine eigenen Firmen und die unzugeteilten (vertreter == ''). Ändern nur GL/Admin.
     match /firms/{id} {
-      allow read: if approved();
+      allow read: if approved() && (boss()
+        || resource.data.vertreter == ''
+        || resource.data.vertreter == myStaff().team);
       allow write: if boss();
     }
 

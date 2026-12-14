@@ -50,7 +50,13 @@ function applyStaffMe(){const s=FB.staff;if(!s)return;
 async function bootApp(){
   applyStaffMe();
   await Store.init();
-  FB.db.collection("firms").onSnapshot(s=>{firms=s.docs.map(d=>({...d.data(),id:d.id}));byId=new Map(firms.map(f=>[f.id,f]));applyConfig();renderCurrent()},()=>toast("Kundenliste konnte nicht geladen werden."));
+  // Aussendienst: nur eigene Firmen plus unzugeteilte (passt zu den Regeln). GL/Admin: alle.
+  const firmsMap=new Map();const firmParts={};
+  const pushFirms=()=>{firms=[...firmsMap.values()];byId=new Map(firms.map(f=>[f.id,f]));applyConfig();renderCurrent()};
+  const listen=(q,key)=>q.onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==="removed")firmsMap.delete(c.doc.id);else firmsMap.set(c.doc.id,{...c.doc.data(),id:c.doc.id})});firmParts[key]=true;pushFirms()},()=>toast("Kundenliste konnte nicht geladen werden."));
+  const fc=FB.db.collection("firms");
+  if(isBoss())listen(fc,"all");
+  else{listen(fc.where("vertreter","==",FB.staff.team),"mine");listen(fc.where("vertreter","==",""),"free")}
   if(isBoss())FB.unsubStaff=FB.db.collection("staff").onSnapshot(s=>{FB.allStaff=s.docs.map(d=>({id:d.id,...d.data()}));if(cur==="einstellungen")renderCurrent()});
   applyConfig();fillRole();await syncPortalOffers();
   if(!location.hash)history.replaceState(null,"","#cockpit");route();
