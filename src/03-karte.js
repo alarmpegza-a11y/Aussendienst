@@ -34,7 +34,7 @@ function keyColor(k){const s=STC();if(s[k])return s[k];if(k[0]==="p"&&k.length==
   if(TEAM.some(t=>t.name===k))return adColor(k);if(WERKE.some(w=>w.name===k))return werkColor(k);return"#9AA5AF"}
 const QK={top:["Top-Priorität",f=>prio(f).level===3],re:["Reaktivieren",f=>f.status==="schlaf"&&(f.umsatz||0)>=15000],never:["Nie besucht",f=>!lastVisit(f)],due:["Wiedervorlage fällig",f=>{const d=dueOf(f);return d&&dTo(d)<=0}],
   oo:["Offerte offen",f=>(oByFirm.get(f.id)||[]).some(openO)],aold:["A-Kunden > 6 Mt. ohne Besuch",f=>f.aKunde&&(!lastVisit(f)||dTo(lastVisit(f))<-180)]};
-function kFilter(f){if(!K.show[f.status])return false;if(K.ad&&f.ad!==K.ad&&!(isAD()&&K.ad===myName()&&!f.vertreter))return false;if(K.werk&&f.werk!==K.werk)return false;if(K.kt&&f.kt!==K.kt)return false;if(K.quick&&!QK[K.quick][1](f))return false;return true}
+function kFilter(f){if(K.tour)return !!f.lat&&km(K.tour.lat,K.tour.lng,f.lat,f.lng)<=K.tour.km;if(!K.show[f.status])return false;if(K.ad&&f.ad!==K.ad&&!(isAD()&&K.ad===myName()&&!f.vertreter))return false;if(K.werk&&f.werk!==K.werk)return false;if(K.kt&&f.kt!==K.kt)return false;if(K.quick&&!QK[K.quick][1](f))return false;return true}
 function renderKarte(){initMap();setTimeout(()=>map.invalidateSize(),20);if(!isGL()&&K.mode==="gebiete")K.mode="firmen";if(isAD()&&!K._adInit){K.ad=myName();K.colorBy="ad";K._adInit=true}
   const side=$("mapside");const modes=[["firmen","Firmen"],["besuche","Besuche"]].concat(isGL()?[["gebiete","Gebiete"]]:[]);
   let h=`<div class="seg" id="kMode" style="display:flex;margin-bottom:12px">${modes.map(([k,l])=>`<button data-v="${k}" style="flex:1" aria-pressed="${K.mode===k}">${l}</button>`).join("")}</div>`;
@@ -43,6 +43,7 @@ function renderKarte(){initMap();setTimeout(()=>map.invalidateSize(),20);if(!isG
     <h3>${K.reg==="ad"?"Gebiete pro Mitarbeiter":"Regionen pro Standort"}</h3>${(K.reg==="ad"?TEAM.map(t=>t.name):WERKE.map(w=>w.name)).map(n=>{const ks=Object.entries(K.reg==="ad"?S.config.regAD:S.config.regWerk).filter(([k,v])=>v===n).map(([k])=>k);const nf=firms.filter(f=>(K.reg==="ad"?f.ad:f.werk)===n).length;
       return`<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line2)"><i class="dot" style="background:${K.reg==="ad"?adColor(n):werkColor(n)};margin-top:5px"></i><div><b>${esc(n)}</b><div class="hint">${ks.join(", ")||"keine Kantone"} · ${num(nf)} Firmen</div></div></div>`}).join("")}`}
   else{const adSel=isAD()?`<select id="kAD">${opt(myName(),"Mein Gebiet",K.ad)}${opt("","Ganze Schweiz",K.ad)}</select>`:`<select id="kAD">${opt("","Alle Mitarbeiter",K.ad)}${TEAM.map(t=>opt(t.name,t.name,K.ad)).join("")}${K.mode==="firmen"?opt(NONE,NONE,K.ad):""}</select>`;
+    if(K.mode==="firmen")h+=tourHTML();
     if(K.mode==="besuche")h+=`<h3>Zeitraum</h3><select id="kPer">${Object.entries(PER).map(([k,l])=>opt(k,l,K.per)).join("")}</select><h3>Aussendienst</h3>${adSel}`;
     else h+=`<h3>Kundenstatus</h3><div class="qchips">${Object.keys(ST_L).map(k=>`<button class="qchip st" data-st="${k}" aria-pressed="${K.show[k]}"><i class="dot" style="background:var(--${k})"></i>${ST_L[k]}</button>`).join("")}</div>
       <h3>Betreut von</h3>${adSel}<h3>Standort</h3><select id="kW">${opt("","Alle Standorte",K.werk)}${WERKE.map(w=>opt(w.name,w.name,K.werk)).join("")}</select>
@@ -50,13 +51,41 @@ function renderKarte(){initMap();setTimeout(()=>map.invalidateSize(),20);if(!isG
       <h3>Schnellfilter</h3><div class="qchips">${Object.entries(QK).map(([k,v])=>`<button class="qchip" data-q="${k}" aria-pressed="${K.quick===k}">${v[0]}</button>`).join("")}</div>
       <h3>Punkte färben nach</h3><select id="kCol">${[["status","Kundenstatus"],["ad","Aussendienst"],["werk","Standort"],["prio","Priorität"],["int","Interesse"]].map(([k,l])=>opt(k,l,K.colorBy)).join("")}</select>`;
     h+=`<h3>Kantone einfärben</h3><select id="kBg">${[["ad","Nach Aussendienst-Gebiet"],["werk","Nach Standort-Region"],["none","Neutral"]].map(([k,l])=>opt(k,l,K.bg)).join("")}</select><h3 id="kListH"></h3><ul class="mlist" id="kList"></ul>`}
-  side.innerHTML=h;
+  side.innerHTML=h;tourBind();
   side.querySelectorAll("#kMode button").forEach(b=>b.onclick=()=>{K.mode=b.dataset.v;K.regSel=null;renderKarte()});
   const rg=$("kReg");if(rg)rg.querySelectorAll("button").forEach(b=>b.onclick=()=>{K.reg=b.dataset.v;K.regSel=null;renderKarte()});
   [["kAD","ad"],["kW","werk"],["kKt","kt"],["kCol","colorBy"],["kPer","per"],["kBg","bg"]].forEach(([id,k])=>{const el=$(id);if(el)el.onchange=()=>{K[k]=el.value;renderKarte();if((k==="ad"||k==="kt")&&K.mode==="firmen"){const v=firms.filter(kFilter);if(v.length&&(K.ad||K.kt))map.fitBounds(L.latLngBounds(v.map(f=>[f.lat,f.lng])),{padding:[40,40],maxZoom:11})}}});
   side.querySelectorAll("[data-st]").forEach(c=>c.onclick=()=>{K.show[c.dataset.st]=!K.show[c.dataset.st];if(!Object.values(K.show).some(Boolean))K.show[c.dataset.st]=true;renderKarte()});
   side.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{K.quick=K.quick===b.dataset.q?"":b.dataset.q;renderKarte()});
-  ktLayer.setStyle(ktStyle);drawLabels();drawWerke();drawPoints();renderRegPanel()}
+  ktLayer.setStyle(ktStyle);drawLabels();drawWerke();tourDraw();drawPoints();renderRegPanel()}
+/* Tour im Umkreis: Standort + Radius, Liste zum Abhaken, Excel-Export */
+let tourLayer=null;
+function tourFirms(){if(!K.tour)return[];return firms.filter(f=>f.lat&&km(K.tour.lat,K.tour.lng,f.lat,f.lng)<=K.tour.km).map(f=>({f,d:km(K.tour.lat,K.tour.lng,f.lat,f.lng)})).sort((a,b)=>a.d-b.d)}
+function tourDoneToday(f){return(vByFirm.get(f.id)||[]).some(v=>isDone(v)&&v.date===today())}
+function tourHTML(){const t=K.tour;let h=`<div class="box" style="margin-bottom:12px"><b>Tour im Umkreis</b>
+  <div style="display:flex;gap:6px;margin-top:8px"><input id="tPlz" placeholder="PLZ oder Ort, z. B. 9400" value="${t?esc(t.label):""}" style="flex:2"><input id="tKm" type="number" min="1" max="200" value="${t?t.km:50}" style="flex:1" title="Radius in km"></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="tGo" style="flex:1">Umkreis anzeigen</button><button class="btn" id="tClear" style="flex:1">Zurücksetzen</button></div>`;
+  if(t){const list=tourFirms();const done=list.filter(x=>tourDoneToday(x.f)).length;
+    h+=`<p class="hint" style="margin:8px 0 6px">${num(list.length)} Firmen im Umkreis von ${t.km} km um ${esc(t.label)} · ${done} heute besucht</p><button class="btn" id="tXls" style="width:100%;margin-bottom:8px">Excel exportieren</button><ul class="mlist" style="max-height:340px;overflow:auto">`;
+    h+=list.slice(0,300).map(({f,d})=>{const i=infoOf(f);const ok=tourDoneToday(f);return`<li style="display:flex;gap:6px;align-items:center"><div style="flex:1;min-width:0"><b>${esc(f.name)}</b><div class="hint">${esc(i.str)}, ${esc(String(f.plz))} ${esc(f.ort)} · ${d.toFixed(1)} km${i.tel?" · "+esc(i.tel):""}</div></div><button class="btn" data-tv="${esc(f.id)}" ${ok?"disabled":""}>${ok?"✓ besucht":"besucht"}</button></li>`}).join("");
+    h+=`</ul>${list.length>300?'<p class="hint">Angezeigt werden die nächsten 300. Im Excel sind alle.</p>':""}`}
+  return h+`</div>`}
+function tourBind(){const side=$("mapside");
+  const go=$("tGo");if(!go)return;
+  go.onclick=()=>{const q=$("tPlz").value.trim();let r=null;if(/^\d{4}$/.test(q))r=PLZMAP.get(+q);if(!r)r=ORTMAP.get(q.toLowerCase());
+    if(!r){toast("Ort oder PLZ nicht gefunden.");return}
+    K.tour={lat:r[1],lng:r[2],km:Math.max(1,Math.min(200,+$("tKm").value||50)),label:r[0]+" "+r[3]};renderKarte();
+    if(tourLayer&&map)map.fitBounds(tourLayer.getBounds(),{padding:[30,30]})};
+  $("tClear").onclick=()=>{K.tour=null;renderKarte()};
+  const xls=$("tXls");if(xls)xls.onclick=()=>{const rows=tourFirms().map(({f,d})=>{const i=infoOf(f);return{Firma:f.name,Strasse:i.str,PLZ:f.plz,Ort:f.ort,Telefon:i.tel,"Entfernung (km)":Math.round(d*10)/10,Kundenstatus:ST_L[f.status],"Betreut von":f.ad,"Letzter Besuch":lastVisit(f)?fD(lastVisit(f)):"","Heute besucht":tourDoneToday(f)?"ja":"nein"}});
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Tour");saveXlsx("Tour_"+K.tour.label.replace(/\W+/g,"_")+"_"+today()+".xlsx",wb)};
+  side.querySelectorAll("[data-tv]").forEach(b=>b.onclick=async()=>{const f=byId.get(b.dataset.tv);if(!f)return;
+    const n=new Date();const hm=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+    const id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await Store.put("visits",id,{id,firmId:f.id,ad:isAD()?myName():(f.ad&&f.ad!==NONE?f.ad:myName()),date:today(),from:hm,to:hm,art:"Kundenbesuch",ziel:"Tour im Umkreis",status:"erledigt",createdBy:myName(),createdAt:Date.now()});
+    toast("Besucht: "+f.name);renderKarte()})}
+function tourDraw(){if(tourLayer){tourLayer.remove();tourLayer=null}
+  if(K.tour&&map)tourLayer=L.circle([K.tour.lat,K.tour.lng],{radius:K.tour.km*1000,color:"#045AA0",weight:2,fillOpacity:.06,interactive:false}).addTo(map)}
 /* Punkte: scharfe HTML-Marker, bei Übersicht zu Gruppen zusammengefasst */
 function pointItems(){if(K.mode==="besuche"){const rg=perRange(K.per);const vs=VIS.filter(v=>isDone(v)&&inR(v.date,rg)&&(!K.ad||v.ad===K.ad));const by=new Map();
     vs.forEach(v=>{const o=by.get(v.firmId)||{n:0,ads:{}};o.n++;o.ads[v.ad]=(o.ads[v.ad]||0)+1;by.set(v.firmId,o)});
