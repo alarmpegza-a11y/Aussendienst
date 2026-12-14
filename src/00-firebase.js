@@ -44,7 +44,8 @@ function fbStart(){
 }
 
 function applyStaffMe(){const s=FB.staff;if(!s)return;
-  if(s.rolle==="gl"||s.rolle==="admin")me="GL";else if(s.rolle==="ad")me="AD:"+s.team;else if(s.rolle==="id")me="ID:"+s.team;
+  if(s.rolle==="gl"||s.rolle==="admin"){const saved=LS.get("me","GL");me=(saved==="GL"||TEAM.some(t=>"AD:"+t.name===saved))?saved:"GL"}
+  else if(s.rolle==="ad")me="AD:"+s.team;else if(s.rolle==="id")me="ID:"+s.team;
   LS.set("me",me);fillRole();K.ad=isAD()?myName():"";A.ad=isAD()?myName():""}
 
 async function bootApp(){
