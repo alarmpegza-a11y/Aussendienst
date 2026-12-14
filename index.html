@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PE Aussendienst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<!-- Anmeldung -->
+<div id="login" class="login" hidden><div class="loginbox">
+  <h1>PE Aussendienst</h1>
+  <div id="lgLogin"><form id="fLogin">
+    <p class="hint">Bitte anmelden.</p>
+    <label class="f" for="lgMail">E-Mail</label><input id="lgMail" type="email" autocomplete="username" required>
+    <label class="f" for="lgPw">Passwort</label><input id="lgPw" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <div class="foot"><button class="btn pri" type="submit">Anmelden</button></div>
+  </form><p class="hint"><a href="#" id="lgToReg">Neu hier? Konto registrieren</a></p></div>
+  <div id="lgReg" hidden><form id="fReg">
+    <p class="hint">Registrieren Sie sich mit Ihrer geschäftlichen E-Mail-Adresse. Die Geschäftsleitung gibt Ihr Konto danach frei.</p>
+    <label class="f" for="rgName">Vor- und Nachname</label><input id="rgName" autocomplete="name" required>
+    <label class="f" for="rgMail">E-Mail</label><input id="rgMail" type="email" autocomplete="username" required>
+    <label class="f" for="rgPw">Passwort (mind. 8 Zeichen)</label><input id="rgPw" type="password" autocomplete="new-password" required>
+    <div class="err" id="rgErr"></div>
+    <div class="foot"><button class="btn pri" type="submit">Registrieren</button></div>
+  </form><p class="hint"><a href="#" id="lgToLogin">Zurück zur Anmeldung</a></p></div>
+  <div id="lgInfo" hidden><p id="lgInfoText"></p>
+    <div class="foot"><button class="btn" id="lgResend" type="button" hidden>Bestätigungsmail erneut senden</button><button class="btn" id="lgOut" type="button">Abmelden</button></div></div>
+</div></div>
+<div class="app">
+<header class="top">
+  <div class="brand"><span class="m">PE</span><div><b>Aussendienst</b><small>PE Fabrikation AG</small></div></div>
+  <div class="gsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input type="search" id="gq" placeholder="Firma, Ort, PLZ oder Kundennr. suchen" aria-label="Firmen suchen" autocomplete="off"><div class="gres" id="gres" hidden></div></div>
+  <div class="sp"></div>
+  <div class="seg themeSeg" id="themeSeg" role="group" aria-label="Darstellung"><button data-v="light" title="Hell" aria-label="Helle Ansicht"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button data-v="dark" title="Dunkel" aria-label="Dunkle Ansicht"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><button data-v="auto" title="Wie System">Auto</button></div>
+  <div class="role"><span class="rolebadge" id="roleBadge"></span><label for="me">Ich bin</label><select id="me"></select><button class="btn sm ghost" id="logout" type="button">Abmelden</button></div>
+</header>
+<nav class="nav" id="nav" aria-label="Bereiche"></nav>
+<main class="main" id="main">
+  <!-- Cockpit -->
+  <section class="view" id="vCockpit"></section>
+  <section class="view full" id="vMsg"></section>
+  <!-- Karte -->
+  <section class="view full" id="vKarte">
+    <aside class="mapside" id="mapside"></aside>
+    <div class="mapwrap"><div id="map" aria-label="Karte der Schweiz"></div><div class="maptop" id="maptop"></div><div class="mlegend" id="mlegend"></div><div class="regpanel" id="regpanel" hidden></div></div>
+  </section>
+  <!-- Kalender -->
+  <section class="view" id="vKalender"></section>
+  <!-- Kunden -->
+  <section class="view" id="vKunden"></section>
+  <!-- Offerten -->
+  <section class="view" id="vOfferten"></section>
+  <!-- Kundenportal -->
+  <section class="view" id="vPortal"></section>
+  <!-- Auswertung -->
+  <section class="view" id="vAuswertung"></section>
+  <!-- Einstellungen -->
+  <section class="view" id="vSettings"></section>
+</main>
+</div>
+<div class="drawer" id="drawer" aria-live="polite"></div>
+
+<!-- Termin -->
+<dialog id="dlgTermin"><form class="dlg" method="dialog" id="fTermin">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2 id="tTitle">Termin planen</h2>
+  <label class="f" for="tFirm">Firma *</label><div class="ac"><input type="text" id="tFirm" autocomplete="off" placeholder="Firma suchen …"><div class="acl" id="tFirmL" hidden></div></div>
+  <div class="row3"><div><label class="f" for="tDate">Datum *</label><input type="date" id="tDate" required></div><div><label class="f" for="tFrom">Von</label><input type="time" id="tFrom" step="900" value="08:00"></div><div><label class="f" for="tTo">Bis</label><input type="time" id="tTo" step="900" value="09:00"></div></div>
+  <div class="row2"><div><label class="f" for="tArt">Art</label><select id="tArt"><option>Kundenbesuch</option><option>Baustellenbesuch</option><option>Telefon / Video</option><option>Messe / Anlass</option><option>Reklamation</option></select></div>
+    <div><label class="f" for="tAD">Aussendienst</label><select id="tAD"></select></div></div>
+  <label class="f" for="tZiel">Ziel des Termins</label><input type="text" id="tZiel" placeholder="z. B. Neubauprojekt Seestrasse besprechen, Musterelement zeigen">
+  <div class="err" id="tErr"></div>
+  <div class="foot"><button class="btn danger l" type="button" id="tCancel" hidden>Termin absagen</button><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit" id="tSave">Termin speichern</button></div>
+</form></dialog>
+
+<!-- Termin-Details -->
+<dialog id="dlgEvent"><div class="dlg" id="evBody"></div></dialog>
+
+<!-- Protokoll -->
+<dialog id="dlgProt" class="wide"><form class="dlg" method="dialog" id="fProt">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Besuchsprotokoll</h2><p class="hint" id="pFirm"></p>
+  <div class="row3"><div><label class="f" for="pDate">Datum</label><input type="date" id="pDate" required></div><div><label class="f" for="pArt">Art</label><select id="pArt"><option>Kundenbesuch</option><option>Baustellenbesuch</option><option>Telefon / Video</option><option>Messe / Anlass</option><option>Reklamation</option></select></div><div><label class="f" for="pPartner">Gesprächspartner</label><input type="text" id="pPartner" placeholder="Name, Funktion"></div></div>
+  <label class="f">Themen</label><div id="pThemen"></div>
+  <label class="f" for="pVerlauf">Gesprächsverlauf *</label><textarea id="pVerlauf" rows="3" required placeholder="Was wurde besprochen?"></textarea>
+  <div class="row3">
+    <div><label class="f" for="pNeg">Was lief nicht gut (z. B. auf anderen Baustellen)?</label><textarea id="pNeg" rows="3" placeholder="Reklamationen, Lieferprobleme, Qualität …"></textarea></div>
+    <div><label class="f" for="pAnm">Anmerkungen</label><textarea id="pAnm" rows="3" placeholder="Beobachtungen, Konkurrenz, Preise …"></textarea></div>
+    <div><label class="f" for="pWunsch">Wünsche des Kunden</label><textarea id="pWunsch" rows="3" placeholder="Produkte, Service, Termine …"></textarea></div></div>
+  <label class="f">Interesse</label><div class="seg" id="pInt"></div>
+  <h3>Ergebnis</h3>
+  <label class="f">Konnte eine Offerte erstellt bzw. angefragt werden?</label><div class="seg" id="pOff"><button type="button" data-v="ja" aria-pressed="false">Ja, Offerte</button><button type="button" data-v="spaeter" aria-pressed="false">Später möglich</button><button type="button" data-v="nein" aria-pressed="false">Nein</button></div>
+  <div id="pOffJa" hidden><div class="row3"><div><label class="f" for="pObj">Objekt *</label><input type="text" id="pObj" placeholder="z. B. Neubau MFH Seestrasse"></div><div><label class="f" for="pWert">Geschätzter Wert CHF</label><input type="number" id="pWert" min="0" step="500"></div><div><label class="f" for="pWerk">Werk</label><select id="pWerk"></select></div></div></div>
+  <div id="pOffNein" hidden><label class="f" for="pGrund">Grund</label><select id="pGrund"><option>Kein aktuelles Projekt</option><option>Arbeitet mit Konkurrenz</option><option>Preis zu hoch</option><option>Macht Elemente selbst</option><option>Anderer Grund</option></select></div>
+  <div class="row2"><div><label class="f" for="pNext">Nächster Schritt</label><input type="text" id="pNext" placeholder="z. B. Pläne nachfragen"></div><div><label class="f" for="pDue">Wiedervorlage</label><input type="date" id="pDue"></div></div>
+  <div class="err" id="pErr"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn" type="button" id="pSavePdf">Speichern + PDF</button><button class="btn pri" type="submit">Protokoll speichern</button></div>
+</form></dialog>
+
+<!-- Offerte -->
+<dialog id="dlgOffer"><form class="dlg" method="dialog" id="fOffer">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2 id="oTitle">Offerte</h2><p class="hint" id="oFirm"></p>
+  <div class="row2"><div><label class="f" for="oObj">Objekt *</label><input type="text" id="oObj" required></div><div><label class="f" for="oW">Werk *</label><select id="oW"></select></div></div>
+  <label class="f" for="oTxt">Beschreibung</label><textarea id="oTxt" rows="3"></textarea>
+  <div class="row3"><div><label class="f" for="oFrist">Offerte bis *</label><input type="date" id="oFrist" required></div><div><label class="f" for="oBetrag">Betrag CHF</label><input type="number" id="oBetrag" min="0" step="100"></div><div><label class="f" for="oPrio">Priorität</label><select id="oPrio"><option value="normal">Normal</option><option value="hoch">Hoch</option></select></div></div>
+  <div class="row3"><div><label class="f" for="oStatus">Status</label><select id="oStatus"></select></div><div><label class="f" for="oBear">Bearbeiter</label><select id="oBear"></select></div><div><label class="f" for="oTermin">Bearbeitung am</label><input type="date" id="oTermin"></div></div>
+  <div id="oLostW" hidden><label class="f" for="oLost">Grund für Verlust</label><select id="oLost"><option>Preis</option><option>Liefertermin</option><option>Konkurrenz</option><option>Projekt gestoppt</option><option>Anderer Grund</option></select></div>
+  <label class="f" for="oKomm">Kommentar</label><input type="text" id="oKomm" placeholder="Wird im Verlauf gespeichert">
+  <ul class="tl" id="oLog" style="margin-top:12px"></ul>
+  <div class="err" id="oErr"></div>
+  <div class="foot"><button class="btn l" type="button" id="oFirmBtn">Firma öffnen</button><button class="btn" type="button" id="oShareBtn">Teilen</button><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<!-- Kontakt -->
+<dialog id="dlgInfo"><form class="dlg" method="dialog" id="fInfo">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Kontaktdaten</h2><p class="hint" id="iFirm"></p>
+  <label class="f" for="iStr">Strasse und Nr.</label><input type="text" id="iStr">
+  <div class="row2"><div><label class="f" for="iTel">Telefon</label><input type="text" id="iTel"></div><div><label class="f" for="iMail">E-Mail</label><input type="text" id="iMail"></div>
+  <div><label class="f" for="iWeb">Webseite</label><input type="text" id="iWeb"></div><div><label class="f" for="iKontakt">Hauptkontakt</label><input type="text" id="iKontakt"></div></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<!-- Tag planen -->
+<dialog id="dlgDay" class="wide"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Besuchstag planen</h2><p class="hint">Das Tool schlägt die wichtigsten Firmen in der Nähe vor, ordnet sie zu einer kurzen Route und trägt sie als Termine ein.</p>
+  <div class="row3"><div><label class="f" for="dDate">Datum</label><input type="date" id="dDate"></div><div id="dForW"><label class="f" for="dFor">Für</label><select id="dFor"></select></div><div><label class="f" for="dStart">Start</label><select id="dStart"></select></div></div><div class="row3"><div><label class="f" for="dN">Besuche</label><select id="dN"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+  <div><label class="f" for="dKm">Max. Entfernung</label><select id="dKm"><option value="15">15 km</option><option value="25" selected>25 km</option><option value="40">40 km</option></select></div><div><label class="f" for="dBegin">Erster Termin</label><input type="time" id="dBegin" value="08:00" step="900"></div></div><div class="row3"><div><label class="f" for="dDur">Dauer pro Besuch</label><select id="dDur"><option value="45">45 Min.</option><option value="60" selected>60 Min.</option><option value="90">90 Min.</option></select></div></div>
+  <div style="margin-top:12px"><button class="btn" id="dGo">Vorschlag berechnen</button></div>
+  <div id="dOut" style="margin-top:12px"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" id="dTake" disabled>Als Termine eintragen</button></div>
+</div></dialog>
+
+<!-- Portal: Zugang / Objekt / Antwort -->
+<dialog id="dlgAccess"><form class="dlg" method="dialog" id="fAccess">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Portal-Zugang erstellen</h2><p class="hint" id="acFirm"></p>
+  <div class="row2"><div><label class="f" for="acNr">Kundennummer *</label><input type="text" id="acNr" inputmode="numeric" maxlength="8"></div><div><label class="f" for="acName">Ansprechpartner</label><input type="text" id="acName"></div>
+  <div><label class="f" for="acMail">E-Mail</label><input type="text" id="acMail"></div><div><label class="f" for="acTel">Telefon</label><input type="text" id="acTel"></div></div>
+  <div class="row2"><div><label class="f" for="acObj">Erstes Objekt</label><input type="text" id="acObj" placeholder="z. B. Neubau MFH Seestrasse"></div><div><label class="f" for="acObjOrt">PLZ und Ort</label><input type="text" id="acObjOrt" placeholder="8852 Altendorf"></div></div>
+  <div class="err" id="acErr"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Zugang erstellen</button></div>
+</form></dialog>
+<dialog id="dlgObj"><form class="dlg" method="dialog" id="fObj">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Objekt hinzufügen</h2><p class="hint" id="obFirm"></p>
+  <label class="f" for="obName">Objektname *</label><input type="text" id="obName" required>
+  <div class="row2"><div><label class="f" for="obStr">Strasse</label><input type="text" id="obStr"></div><div><label class="f" for="obOrt">PLZ und Ort</label><input type="text" id="obOrt"></div></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Hinzufügen</button></div>
+</form></dialog>
+<dialog id="dlgReply"><form class="dlg" method="dialog" id="fReply">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2 id="rpTitle">Anfrage beantworten</h2><div id="rpInfo" class="box" style="margin-top:8px"></div>
+  <label class="f">Antwort</label><div class="seg" id="rpAct"><button type="button" data-v="bestaetigt" aria-pressed="true">Bestätigen</button><button type="button" data-v="vorschlag" aria-pressed="false">Anderer Termin</button><button type="button" data-v="abgelehnt" aria-pressed="false">Ablehnen</button></div>
+  <div id="rpDateW" hidden><label class="f" for="rpDate">Neuer Termin</label><input type="date" id="rpDate"><div class="hint" id="rpHint"></div></div>
+  <label class="f" for="rpTxt">Nachricht an den Kunden</label><textarea id="rpTxt" rows="3"></textarea>
+  <div class="err" id="rpErr"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Antwort senden</button></div>
+</form></dialog>
+<!-- Neue Firma anmelden -->
+<dialog id="dlgNeu"><form class="dlg" id="fNeu" method="dialog">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Neue Firma anmelden</h2>
+  <p class="hint">Die Firma wird über die PLZ auf der Karte platziert und dem zuständigen Gebiet zugeteilt.</p>
+  <label class="f" for="nName">Firma *</label><input id="nName" required autocomplete="off">
+  <label class="f" for="nStr">Strasse</label><input id="nStr" autocomplete="off">
+  <label class="f" for="nPlz">PLZ *</label><input id="nPlz" inputmode="numeric" maxlength="4" required autocomplete="off">
+  <label class="f" for="nOrt">Ort (aus PLZ)</label><input id="nOrt" readonly>
+  <label class="f" for="nTel">Telefon</label><input id="nTel" autocomplete="off">
+  <label class="f" for="nMail">E-Mail</label><input id="nMail" type="email" autocomplete="off">
+  <label class="f" for="nWeb">Webseite</label><input id="nWeb" autocomplete="off">
+  <label class="f" for="nKdnr">Kundennummer (falls bereits Kunde)</label><input id="nKdnr" autocomplete="off">
+  <div class="err" id="nErr"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Anmelden</button></div>
+</form></dialog>
+
+<!-- Import -->
+<dialog id="dlgImport"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2>Daten importieren</h2><p>Excel (.xlsx) oder CSV. Firmen werden über die Postleitzahl auf der Karte platziert.</p>
+  <h3>Marktliste (alle Sanitärfirmen)</h3><p class="hint">Spalten: Firma, Strasse, PLZ, Ort, optional Telefon, E-Mail, Webseite</p><input type="file" id="iMarket" accept=".xlsx,.xls,.csv"><div class="hint" id="mMarket"></div>
+  <h3>Kundenliste aus dem ERP</h3><p class="hint">Spalten: Kundennr, Firma, PLZ, Ort, Letzte Bestellung, Umsatz</p><input type="file" id="iCust" accept=".xlsx,.xls,.csv"><div class="hint" id="mCust"></div>
+  <div class="foot"><button class="btn l" id="bTemplate">Excel-Vorlage</button><button class="btn pri" data-close>Fertig</button></div>
+</div></dialog>
+
+<!-- Teilen -->
+<dialog id="dlgShare"><form class="dlg" method="dialog" id="fShare">
+  <button class="x" type="button" data-close aria-label="Schliessen">×</button>
+  <h2 id="shTitle">Teilen</h2>
+  <label class="f" for="shTo">An</label><select id="shTo"></select>
+  <div id="shAtt" style="margin-top:10px"></div>
+  <label class="f" for="shTxt">Nachricht</label><textarea id="shTxt" rows="3" placeholder="z. B. Kunde möchte mit dir sprechen."></textarea>
+  <div id="shTaskW"><label class="chk" style="margin-top:10px"><input type="checkbox" id="shTask"> Als Auftrag mit Frist</label><input type="date" id="shDue" style="max-width:180px"></div>
+  <div class="err" id="shErr"></div>
+  <div class="foot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Senden</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<iframe id="printFrame" title="Druck" style="position:fixed;width:0;height:0;border:0;right:0;bottom:0"></iframe>
+
+<!-- Reihenfolge ist wichtig: Bibliotheken, Daten, gemeinsamer Speicher, dann die App -->
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="data/geo.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="src/firebase-config.js"></script>
+<script src="data/plz.js"></script>
+<script src="data/team.js"></script>
+<script src="src/pe-link.js"></script>
+<script src="src/01-grundlagen.js"></script>
+<script src="src/00-firebase.js"></script>
+<script src="src/02-navigation-cockpit.js"></script>
+<script src="src/03-karte.js"></script>
+<script src="src/04-kalender.js"></script>
+<script src="src/05-kunden-offerten.js"></script>
+<script src="src/06-auswertung.js"></script>
+<script src="src/07-einstellungen.js"></script>
+<script src="src/08-kundenportal.js"></script>
+<script src="src/09-nachrichten.js"></script>
+<script src="src/10-dialoge.js"></script>
+<script src="src/11-start.js"></script>
+</body>
+</html>

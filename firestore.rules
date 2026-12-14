@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Angemeldet UND E-Mail bestätigt
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // Das eigene Mitarbeiterprofil (Rolle, Freigabe)
+    function myStaff() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+    }
+    // Freigegebene Mitarbeitende: dürfen Daten lesen und die Arbeit erfassen
+    function approved() {
+      return verified()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && myStaff().status == 'aktiv';
+    }
+    // Geschäftsleitung und Admin: Freigabe, Kundenliste, Einstellungen
+    function boss() {
+      return approved() && myStaff().rolle in ['gl', 'admin'];
+    }
+
+    // Mitarbeiterprofile
+    match /staff/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || boss());
+      // Selbst registrieren: nur als «ausstehend» im Aussendienst.
+      // Die beiden Admin-Adressen dürfen sich direkt als freigegeben anlegen.
+      allow create: if request.auth != null && request.auth.uid == uid && (
+          (request.resource.data.status == 'ausstehend'
+            && request.resource.data.rolle == 'ad'
+            && request.resource.data.team == '')
+          || (request.auth.token.email in ['d.porcella@pe-fabrikation.ch', 'a.slijepcevic@pe-fabrikation.ch']
+            && request.resource.data.status == 'aktiv'
+            && request.resource.data.rolle in ['gl', 'admin'])
+        );
+      // Freigabe und Zuteilung nur durch Geschäftsleitung/Admin
+      allow update, delete: if boss();
+    }
+
+    // Kundenstamm: lesen für alle Freigegebenen, ändern nur Geschäftsleitung/Admin
+    match /firms/{id} {
+      allow read: if approved();
+      allow write: if boss();
+    }
+
+    // Einstellungen: lesen für Freigegebene, ändern nur Geschäftsleitung/Admin
+    match /cfg/{doc} {
+      allow read: if approved();
+      allow write: if boss();
+    }
+
+    // Arbeitsdaten: Besuche, Offerten, Nachrichten, Kontakte
+    match /visits/{id} { allow read, write: if approved(); }
+    match /offers/{id} { allow read, write: if approved(); }
+    match /msgs/{id}   { allow read, write: if approved(); }
+    match /crm/{id}    { allow read, write: if approved(); }
+    match /assign/{id} { allow read: if approved(); allow write: if boss(); }
+
+    // Alles andere: gesperrt
+  }
+}
