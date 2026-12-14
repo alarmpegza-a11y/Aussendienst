@@ -44,9 +44,10 @@ service cloud.firestore {
       // Vergleich mit festen Werten, damit Firestore Abfragen prüfen kann.
       // Neue Aussendienst-Mitarbeitende hier ergänzen: E-Mail und Team wie in der Liste.
       // Jede Leseregel einzeln, damit Firestore jede Abfrage prüfen kann.
+      // vuid = Konto des Aussendienst-Mitarbeitenden, pool = unzugeteilte Firma (siehe 00-firebase.js).
       allow read: if approved() && boss();
-      allow read: if approved() && resource.data.vertreter == '';
-      allow read: if approved() && request.auth.token.email == 's.pilovic@pe-fabrikation.ch' && resource.data.vertreter == 'Sasa Pilovic';
+      allow read: if approved() && resource.data.pool == true;
+      allow read: if approved() && resource.data.vuid == request.auth.uid;
       allow write: if boss();
     }
 

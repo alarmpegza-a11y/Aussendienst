@@ -48,6 +48,23 @@ function applyStaffMe(){const s=FB.staff;if(!s)return;
   else if(s.rolle==="ad")me="AD:"+s.team;else if(s.rolle==="id")me="ID:"+s.team;
   LS.set("me",me);fillRole();K.ad=isAD()?myName():"";A.ad=isAD()?myName():""}
 
+// Zugriffsfelder je Firma: vuid = Konto des Aussendienst-Mitarbeitenden, pool = unzugeteilt.
+// Die Regeln prüfen nur diese Felder, weil Firestore Abfragen über «Team im Profil» nicht prüfen kann.
+function vuidFor(team){if(!team)return "";const s=(FB.allStaff||[]).find(x=>x.team===team&&x.rolle==="ad"&&x.status==="aktiv");return s?s.id:""}
+async function firmenRechteSync(){
+  if(!isBoss()||!FB.allStaff)return 0;
+  const snap=await FB.db.collection("firms").get();
+  let batch=FB.db.batch(),pend=0,total=0;
+  for(const d of snap.docs){
+    const f=d.data();const pool=!f.vertreter;const vuid=pool?"":vuidFor(f.vertreter);
+    if(f.pool===pool&&(f.vuid||"")===vuid)continue;
+    batch.update(d.ref,{pool,vuid});pend++;total++;
+    if(pend===400){await batch.commit();batch=FB.db.batch();pend=0}
+  }
+  if(pend)await batch.commit();
+  return total;
+}
+
 async function bootApp(){
   applyStaffMe();
   await Store.init();
@@ -57,8 +74,8 @@ async function bootApp(){
   const listen=(q,key)=>q.onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==="removed")firmsMap.delete(c.doc.id);else firmsMap.set(c.doc.id,{...c.doc.data(),id:c.doc.id})});firmParts[key]=true;pushFirms()},e=>{console.error("Kundenliste:",e);toast("Kundenliste ("+key+") konnte nicht geladen werden: "+(e.code||"")+" | Konto: "+(FB.user&&FB.user.email)+" | Team: "+(FB.staff&&FB.staff.team))});
   const fc=FB.db.collection("firms");
   if(isBoss())listen(fc,"all");
-  else{listen(fc.where("vertreter","==",FB.staff.team),"mine");listen(fc.where("vertreter","==",""),"free")}
-  if(isBoss())FB.unsubStaff=FB.db.collection("staff").onSnapshot(s=>{FB.allStaff=s.docs.map(d=>({id:d.id,...d.data()}));if(cur==="einstellungen")renderCurrent()});
+  else{listen(fc.where("vuid","==",FB.user.uid),"mine");listen(fc.where("pool","==",true),"free")}
+  if(isBoss())FB.unsubStaff=FB.db.collection("staff").onSnapshot(s=>{FB.allStaff=s.docs.map(d=>({id:d.id,...d.data()}));firmenRechteSync().catch(e=>console.error("Rechte-Sync:",e));if(cur==="einstellungen")renderCurrent()});
   applyConfig();fillRole();await syncPortalOffers();
   if(!location.hash)history.replaceState(null,"","#cockpit");route();
 }
@@ -111,7 +128,7 @@ async function kundenUpload(file){if(!file||!isBoss())return;const msg=$("fbUpMs
       if(!g){skip++;continue}
       let v=String(cV>=0?r[cV]:"").trim();if(KU_ALIAS[v])v=KU_ALIAS[v];if(!names.has(v))v="";
       const kdn=String(parseInt(kd,10)||kd);
-      batch.set(FB.db.collection("firms").doc("k"+kdn),{name:firma,str:String(r[cS]||"").trim(),plz:g[0],ort:String(r[cO]||g[3]).trim(),kt:g[4],lat:g[1],lng:g[2],kdnr:kdn,tel:String(cT>=0?r[cT]:"").trim(),vertreter:v});
+      batch.set(FB.db.collection("firms").doc("k"+kdn),{name:firma,str:String(r[cS]||"").trim(),plz:g[0],ort:String(r[cO]||g[3]).trim(),kt:g[4],lat:g[1],lng:g[2],kdnr:kdn,tel:String(cT>=0?r[cT]:"").trim(),vertreter:v,vuid:vuidFor(v),pool:!v});
       n++;pending++;
       if(pending===400){await batch.commit();batch=FB.db.batch();pending=0;msg.textContent=n+" Firmen gespeichert …"}
     }
