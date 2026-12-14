@@ -34,7 +34,7 @@ function keyColor(k){const s=STC();if(s[k])return s[k];if(k[0]==="p"&&k.length==
   if(TEAM.some(t=>t.name===k))return adColor(k);if(WERKE.some(w=>w.name===k))return werkColor(k);return"#9AA5AF"}
 const QK={top:["Top-Priorität",f=>prio(f).level===3],re:["Reaktivieren",f=>f.status==="schlaf"&&(f.umsatz||0)>=15000],never:["Nie besucht",f=>!lastVisit(f)],due:["Wiedervorlage fällig",f=>{const d=dueOf(f);return d&&dTo(d)<=0}],
   oo:["Offerte offen",f=>(oByFirm.get(f.id)||[]).some(openO)],aold:["A-Kunden > 6 Mt. ohne Besuch",f=>f.aKunde&&(!lastVisit(f)||dTo(lastVisit(f))<-180)]};
-function kFilter(f){if(!K.show[f.status])return false;if(K.ad&&f.ad!==K.ad)return false;if(K.werk&&f.werk!==K.werk)return false;if(K.kt&&f.kt!==K.kt)return false;if(K.quick&&!QK[K.quick][1](f))return false;return true}
+function kFilter(f){if(!K.show[f.status])return false;if(K.ad&&f.ad!==K.ad&&!(isAD()&&K.ad===myName()&&!f.vertreter))return false;if(K.werk&&f.werk!==K.werk)return false;if(K.kt&&f.kt!==K.kt)return false;if(K.quick&&!QK[K.quick][1](f))return false;return true}
 function renderKarte(){initMap();setTimeout(()=>map.invalidateSize(),20);if(!isGL()&&K.mode==="gebiete")K.mode="firmen";if(isAD()&&!K._adInit){K.ad=myName();K._adInit=true}
   const side=$("mapside");const modes=[["firmen","Firmen"],["besuche","Besuche"]].concat(isGL()?[["gebiete","Gebiete"]]:[]);
   let h=`<div class="seg" id="kMode" style="display:flex;margin-bottom:12px">${modes.map(([k,l])=>`<button data-v="${k}" style="flex:1" aria-pressed="${K.mode===k}">${l}</button>`).join("")}</div>`;
