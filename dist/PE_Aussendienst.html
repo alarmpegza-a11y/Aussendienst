@@ -1878,7 +1878,7 @@ const QK={top:["Top-Priorität",f=>prio(f).level===3],re:["Reaktivieren",f=>f.st
 /* Aussendienst-Ansicht Karte: «meine» = eigene Kunden plus alle Firmen ohne aktive Kundenbeziehung.
    Aktive Kunden anderer Mitarbeitender bleiben ausgeblendet. «alle» = alle sichtbaren Firmen. */
 function adOwn(f){return f.vertreter===myName()||(!!f.adMan&&f.ad===myName())||(!!isDemoFirms&&f.ad===myName())}
-function adMapOK(f){if(!isAD()||K.adView==="alle")return true;return adOwn(f)||f.status!=="aktiv"}
+function adMapOK(f){if(!isAD()||K.adView==="alle")return true;return adOwn(f)||(!f.vertreter&&!f.adMan&&f.status!=="aktiv")}
 function kFilter(f){if(isAD()&&K.mode==="firmen"&&!adMapOK(f))return false;if(K.tour)return !!f.lat&&km(K.tour.lat,K.tour.lng,f.lat,f.lng)<=K.tour.km;if(!K.show[f.status])return false;if(K.ad&&!(isAD()&&K.mode==="firmen")&&f.ad!==K.ad&&!(isAD()&&K.ad===myName()&&!f.vertreter))return false;if(K.werk&&f.werk!==K.werk)return false;if(K.kt&&f.kt!==K.kt)return false;if(K.quick&&!QK[K.quick][1](f))return false;return true}
 function renderKarte(){initMap();setTimeout(()=>map.invalidateSize(),20);if(!isGL()&&K.mode==="gebiete")K.mode="firmen";if(isAD()&&!K._adInit){K.ad=myName();K.colorBy="ad";K._adInit=true}
   const side=$("mapside");const modes=[["firmen","Firmen"],["besuche","Besuche"]].concat(isGL()?[["gebiete","Gebiete"]]:[]);
