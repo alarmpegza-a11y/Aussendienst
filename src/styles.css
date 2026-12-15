@@ -327,3 +327,28 @@ dialog::backdrop{background:rgba(8,14,20,.5)}
 .loginbox select,.loginbox input{width:100%;margin-top:4px}
 .loginbox .foot{margin-top:18px}
 .loginbox .foot .btn{width:100%}
+
+/* ================= Hilfe-Assistent ================= */
+.hl-btn{position:fixed;right:18px;bottom:18px;z-index:650;width:52px;height:52px;border-radius:50%;border:0;background:var(--pe);color:#fff;font:700 26px/1 Georgia,"Times New Roman",serif;font-style:italic;cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+.hl-btn:hover{filter:brightness(1.08)}
+.hl-btn:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.hl-panel{position:fixed;right:18px;bottom:82px;z-index:650;width:min(390px,calc(100vw - 36px));height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.hl-panel[hidden]{display:none}
+.hl-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.hl-head b{font-size:15px}
+.hl-head .hint{flex:1;margin:0}
+.hl-x{border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
+.hl-x:hover{color:var(--ink);background:var(--panel2)}
+.hl-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.hl-bot{display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:94%}
+.hl-msg{padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45;white-space:pre-line;word-wrap:break-word}
+.hl-msg.bot{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.hl-msg.user{align-self:flex-end;background:var(--pe);color:#fff;max-width:88%}
+.hl-links,.hl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hl-links .btn{color:#fff}
+.hl-chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.hl-chip:hover{border-color:var(--pe);color:var(--pe)}
+.hl-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.hl-form input{flex:1;min-width:0}
+body:has(#login:not([hidden])) .hl-btn,body:has(#login:not([hidden])) .hl-panel{display:none}
+@media print{.hl-btn,.hl-panel{display:none!important}}

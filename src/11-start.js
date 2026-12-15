@@ -8,6 +8,7 @@ window.addEventListener("storage",async e=>{if(!e.key)return;if(e.key.startsWith
     else if(k==="config"){S.config={...JSON.parse(JSON.stringify(DEF)),...LS.get("config",{})};applyConfig()}else if(k==="assign"){S.assign=LS.get("assign",{});firms.forEach(enrich);reindex()}else return;renderCurrent()}});
 document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>applyTheme(b.dataset.v));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(THEME==="auto")applyTheme("auto")});
+initHilfe();
 (async()=>{applyTheme(THEME);linkSeed();loadFirms();applyConfig();fillRole();fbStart();
   if(!window.claude){downloads={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}}}
   else{try{downloads=await window.claude.use("downloads")}catch(e){downloads=null}}
